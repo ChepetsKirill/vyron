@@ -1,0 +1,18 @@
+{
+  "name": "vyron",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VYRON starter app: AI chat, short links, and Discord messaging",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "discord.js": "^14.19.3",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "openai": "^4.86.1"
+  }
+}
