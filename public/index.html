@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>VYRON — Control Center</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><span class="brand-mark">V</span><span>VYRON</span></div>
+    <p class="side-label">WORKSPACE</p>
+    <button class="nav active" data-view="dashboard">▦ <span>Dashboard</span></button>
+    <button class="nav" data-view="chat">✦ <span>AI Chat</span></button>
+    <button class="nav" data-view="links">↗ <span>LinkShort</span></button>
+    <button class="nav" data-view="discord">◉ <span>Discord Hub</span></button>
+    <div class="side-bottom">VYRON Starter · v0.1</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar"><div><div class="eyebrow">YOUR WORKSPACE</div><h1 id="page-title">Dashboard</h1></div><div class="top-right"><span class="live-dot"></span><span>Local app</span></div></header>
+
+    <section class="view active-view" id="dashboard">
+      <div class="welcome panel"><div><div class="eyebrow">WELCOME TO YOUR WORKSPACE</div><h2>Everything in one place.</h2><p>VYRON brings your AI tools, short links, and Discord messaging together.</p></div><div class="orb">V</div></div>
+      <div class="stats">
+        <article class="stat panel"><span>AI ASSISTANT</span><strong id="ai-status">Checking…</strong><small>Server configuration</small></article>
+        <article class="stat panel"><span>DISCORD BOT</span><strong id="discord-status">Checking…</strong><small>Connection status</small></article>
+        <article class="stat panel"><span>SHORT LINKS</span><strong id="link-count">—</strong><small>Saved in this app</small></article>
+      </div>
+      <div class="panel setup-note"><h3>First-time setup</h3><p>Open the README file in the ZIP for the exact steps. Add your private settings on the hosting provider; never paste secret keys into this page or commit them to GitHub.</p></div>
+    </section>
+
+    <section class="view" id="chat">
+      <div class="panel"><div class="section-head"><div><div class="eyebrow">AI WORKSPACE</div><h2>AI Chat</h2></div><span class="pill" id="chat-pill">Checking AI…</span></div>
+        <div class="field"><label>Admin token</label><input id="chat-token" type="password" placeholder="Your ADMIN_TOKEN" autocomplete="off"></div>
+        <div id="chat-log" class="chat-log"><div class="bubble assistant">Hi! I'm the VYRON starter assistant. Add your server settings to enable AI chat.</div></div>
+        <form id="chat-form" class="composer"><input id="chat-message" placeholder="Ask VYRON something…" maxlength="6000"><button class="primary">Send</button></form>
+      </div>
+    </section>
+
+    <section class="view" id="links">
+      <div class="panel"><div class="section-head"><div><div class="eyebrow">LINK MANAGEMENT</div><h2>LinkShort</h2></div></div>
+        <div class="field"><label>Admin token</label><input id="links-token" type="password" placeholder="Your ADMIN_TOKEN" autocomplete="off"></div>
+        <form id="link-form" class="form-grid"><div class="field"><label>Destination URL</label><input id="link-url" type="url" placeholder="https://example.com" required></div><div class="field"><label>Custom alias (optional)</label><input id="link-alias" placeholder="my-link" maxlength="30"></div><button class="primary">Create short link</button></form>
+        <div id="link-result" class="notice hidden"></div><div class="table-wrap"><table><thead><tr><th>SHORT LINK</th><th>DESTINATION</th><th>CLICKS</th></tr></thead><tbody id="link-list"><tr><td colspan="3" class="muted">Enter your admin token to load links.</td></tr></tbody></table></div>
+      </div>
+    </section>
+
+    <section class="view" id="discord">
+      <div class="panel"><div class="section-head"><div><div class="eyebrow">SERVER TOOLS</div><h2>Discord Hub</h2></div><span class="pill" id="discord-pill">Checking bot…</span></div>
+        <p class="muted">Send a message to a channel the VYRON bot has permission to access. This starter does not change roles, permissions, or server settings.</p>
+        <div class="field"><label>Admin token</label><input id="discord-token" type="password" placeholder="Your ADMIN_TOKEN" autocomplete="off"></div>
+        <form id="discord-form"><div class="field"><label>Channel ID</label><input id="channel-id" placeholder="Discord channel ID (or leave blank if configured on server)"></div><div class="field"><label>Message</label><textarea id="discord-message" rows="5" maxlength="1900" placeholder="Write your announcement…" required></textarea></div><button class="primary">Send to Discord</button></form>
+        <div id="discord-result" class="notice hidden"></div>
+      </div>
+    </section>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>
