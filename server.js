@@ -734,4 +734,239 @@ if (process.env.DISCORD_BOT_TOKEN) {
           {
             name: "MAINTENANCE",
             value: maintenanceMode ? "Enabled" : "Disabled",
-            inline:
+            inline: true
+                        }
+        );
+
+        return interaction.reply({
+          embeds: [embed],
+          ephemeral: true
+        });
+      }
+
+      // ANNOUNCEMENT
+      if (command === "announce") {
+        if (!(await requireDiscordAdmin(interaction))) return;
+
+        const channel = interaction.options.getChannel("channel", true);
+        const messageText = interaction.options.getString("message", true);
+
+        if (!channel.isTextBased() || !channel.send) {
+          return interaction.reply({
+            content: "That channel cannot receive messages.",
+            ephemeral: true
+          });
+        }
+
+        await channel.send({
+          embeds: [
+            makeEmbed("📢 Announcement", messageText)
+              .addFields({
+                name: "Published by",
+                value: interaction.user.tag
+              })
+          ],
+          allowedMentions: { parse: [] }
+        });
+
+        return interaction.reply({
+          content: `Announcement published in ${channel}.`,
+          ephemeral: true
+        });
+      }
+
+    } catch (error) {
+      console.error("Slash command error:", error);
+
+      const response = {
+        content: "Something went wrong. Check the Render logs and bot permissions.",
+        ephemeral: true
+      };
+
+      if (interaction.replied || interaction.deferred) {
+        await interaction.followUp(response).catch(() => {});
+      } else {
+        await interaction.reply(response).catch(() => {});
+      }
+    }
+  });
+
+  discordClient.on("error", error => {
+    console.error("Discord client error:", error.message);
+  });
+
+  discordClient.login(process.env.DISCORD_BOT_TOKEN).catch(error => {
+    console.error("Discord login failed:", error.message);
+  });
+}
+
+// WEB APP API
+
+app.get("/api/status", (_req, res) => {
+  res.json({
+    app: "VYRON",
+    version: "0.3.0",
+    aiConfigured: Boolean(openai),
+    discordConfigured: Boolean(discordClient),
+    discordReady,
+    maintenanceMode
+  });
+});
+
+app.post("/api/chat", requireAdmin, async (req, res) => {
+  try {
+    if (!openai) {
+      return res.status(503).json({
+        error: "AI is not configured. Add OPENAI_API_KEY on the server."
+      });
+    }
+
+    const message = String(req.body.message || "").trim();
+
+    if (!message || message.length > 6000) {
+      return res.status(400).json({
+        error: "Enter a message (max 6,000 characters)."
+      });
+    }
+
+    const completion = await openai.chat.completions.create({
+      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
+      messages: [
+        {
+          role: "system",
+          content: "You are VYRON's helpful AI assistant. Be clear, accurate, and concise."
+        },
+        { role: "user", content: message }
+      ]
+    });
+
+    res.json({
+      reply: completion.choices[0]?.message?.content || "No response received."
+    });
+  } catch (error) {
+    console.error("AI request failed:", error.message);
+    res.status(500).json({
+      error: "The AI request failed. Check the server logs and API configuration."
+    });
+  }
+});
+
+app.get("/api/links", requireAdmin, (_req, res) => {
+  res.json(readLinks().map(({ code, url, clicks, createdAt }) => ({
+    code, url, clicks, createdAt
+  })));
+});
+
+app.post("/api/links", requireAdmin, (req, res) => {
+  const url = String(req.body.url || "").trim();
+  let parsed;
+
+  try {
+    parsed = new URL(url);
+  } catch {
+    return res.status(400).json({ error: "Enter a valid URL." });
+  }
+
+  if (!["http:", "https:"].includes(parsed.protocol)) {
+    return res.status(400).json({
+      error: "Only http and https links are supported."
+    });
+  }
+
+  const requested = String(req.body.alias || "").trim().toLowerCase();
+  const code = requested || crypto.randomBytes(4).toString("hex");
+
+  if (!/^[a-z0-9_-]{3,30}$/.test(code)) {
+    return res.status(400).json({
+      error: "Alias must be 3–30 characters."
+    });
+  }
+
+  const links = readLinks();
+
+  if (links.some(link => link.code === code)) {
+    return res.status(409).json({
+      error: "That alias is already in use."
+    });
+  }
+
+  const item = {
+    code,
+    url: parsed.toString(),
+    clicks: 0,
+    createdAt: new Date().toISOString()
+  };
+
+  links.unshift(item);
+  writeLinks(links);
+
+  res.status(201).json({
+    ...item,
+    shortUrl: `${req.protocol}://${req.get("host")}/${code}`
+  });
+});
+
+app.get("/:code", (req, res, next) => {
+  if (["api", "favicon.ico"].includes(req.params.code)) return next();
+
+  const links = readLinks();
+  const link = links.find(item => item.code === req.params.code);
+
+  if (!link) return next();
+
+  link.clicks += 1;
+  writeLinks(links);
+  res.redirect(302, link.url);
+});
+
+app.post("/api/discord/send", requireAdmin, async (req, res) => {
+  try {
+    if (!discordClient || !discordReady) {
+      return res.status(503).json({
+        error: "Discord bot is not connected."
+      });
+    }
+
+    const channelId = String(
+      req.body.channelId ||
+      process.env.DISCORD_DEFAULT_CHANNEL_ID ||
+      ""
+    ).trim();
+
+    const message = String(req.body.message || "").trim();
+
+    if (!channelId || !message || message.length > 1900) {
+      return res.status(400).json({
+        error: "Provide a channel ID and a message of up to 1,900 characters."
+      });
+    }
+
+    const channel = await discordClient.channels.fetch(channelId);
+
+    if (!channel || !channel.isTextBased() || typeof channel.send !== "function") {
+      return res.status(400).json({
+        error: "That channel cannot receive messages."
+      });
+    }
+
+    await channel.send({
+      content: message,
+      allowedMentions: { parse: [] }
+    });
+
+    res.json({ sent: true });
+  } catch (error) {
+    console.error("Discord send failed:", error.message);
+    res.status(500).json({
+      error: "Could not send the Discord message."
+    });
+  }
+});
+
+app.get("*", (_req, res) => {
+  res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
+app.listen(PORT, () => {
+  console.log(`VYRON v0.3.0 is running on port ${PORT}`);
+});
